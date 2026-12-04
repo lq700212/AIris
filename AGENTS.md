@@ -29,9 +29,9 @@
 | --- | --- | --- |
 | `AIris.Core\` | 纯逻辑层（net472 类库）：模型/检测引擎/相机/判定/工步/存储 | **禁止引入任何 UI 依赖**（WPF/WinForms 都不许）；SDK 风格 csproj |
 | `AIris.WPF\` | WPF 主工程（MVVM：Views/ViewModels/Services/Styles） | 输出到 `00_ExeBuild\`（唯一运行目录）；应用图标 `Assets\app.ico` |
-| `ThirdParty\Kaleidoscope\` | git submodule（自研通讯库 + WPF 控件库） | **submodule 提交顺序红线**：改库代码先在 submodule 内 commit/push 到其 GitHub，回主仓 `git add ThirdParty/Kaleidoscope` 记录新指针，再连同主仓改动提交；主仓先推会把别人 fetch 不到的指针发上去 |
+| `ThirdParty\Kaleidoscope\` | git submodule（自研通讯库 + WPF/WinForms 控件库；UI 库 V1.6.0 起按平台分目录：`Kaleidoscope.UI\WPF\` 与 `Kaleidoscope.UI\WinForms\`） | **submodule 提交顺序红线**：改库代码先在 submodule 内 commit/push 到其 GitHub，回主仓 `git add ThirdParty/Kaleidoscope` 记录新指针，再连同主仓改动提交；主仓先推会把别人 fetch 不到的指针发上去 |
 
-- **Kaleidoscope 复用面**：`Kaleidoscope.UI`（ChromeDialogWindow 弹窗基类 / ChromeBorderlessWindow
+- **Kaleidoscope 复用面**：`Kaleidoscope.UI\WPF` 工程（ChromeDialogWindow 弹窗基类 / ChromeBorderlessWindow
   主窗骨架 / FormField 表单行 / Kx* 样式族 / DefaultLight·Dark 契约键板）；`Kaleidoscope` 主库
   （`Cameras/` KxCamFrame 中性帧+海康/大恒适配器——真机相机接入时用；`Stores/KxSqliteStore`
   审计存储将来可换；`MockBridge`/`LogHelper.LogAction` 注入点）。
@@ -121,9 +121,10 @@
 10. **UI 开工先查 Kaleidoscope 控件复用索引，库内确无对应物才允许自绘**（2026-11-22 主窗导航胶囊
     实训固化：漏查库内 `KxLangButton` 自绘 ControlTemplate 还漏清焦点虚线框）：
     - 新建任何控件/样式/转换器前，先跑
-      `grep -o 'x:Key="[^"]*"' ThirdParty/Kaleidoscope/Kaleidoscope.UI/Themes/*.xaml`
+      `grep -o 'x:Key="[^"]*"' ThirdParty/Kaleidoscope/Kaleidoscope.UI/WPF/Themes/*.xaml`
       对着库 README 的「**控件复用索引（按场景查）**」表查一遍（弹窗壳/三窗钮/导航胶囊/Tab/按钮
-      六档/输入/状态胶囊/卡片/KPI/表格/标签/开关/转换器全有现成键）；
+      六档/输入/状态胶囊/卡片/KPI/表格/标签/开关/转换器全有现成键）；视觉口径速查先读
+      `ThirdParty/Kaleidoscope/Kaleidoscope.UI/WPF/AGENT_UI_GUIDE.md`（3 分钟规范 + 尺寸速查 + 禁止清单）；
     - 库内有对应物 → 直接用样式键/控件类；近似形态 → `BasedOn="{StaticResource 库键}"` 再造；
     - 确无对应物才自绘，且必须：走 `Theme*` 主题键（禁写死色值）+ `FocusVisualStyle="{x:Null}"`
       （WPF 默认焦点虚线框是"胶囊效果很奇怪"的元凶）+ 登记本文件索引表评审是否沉库。
@@ -162,9 +163,9 @@
 
 | 动这块 | 先读 |
 | --- | --- |
-| 新弹窗创建（ChromeDialogWindow 骨架/标题条/隐式样式） | `ThirdParty\Kaleidoscope\Kaleidoscope.UI\README.md` + `Views\LicenseDialog.xaml`（最简样板） |
-| **新建控件/样式前查库内现成件**（场景→控件对照表 + 自绘三条件 + 检索命令） | `ThirdParty\Kaleidoscope\Kaleidoscope.UI\README.md`「**控件复用索引（按场景查）**」节——开工先查，禁止重复造轮子 |
-| **相机/视频帧呈现（高频推帧、丢帧背压、零格式转换）/ 渲染模式（GPU·CPU·远程串流双指针）** | 库件 `Kaleidoscope.UI\Views\KxFrameSurface.cs` 类头（线程契约 + alpha 语义红线）+ `Rendering\KxRenderPolicy.cs` 类头（三态覆盖 + 分层窗联动）；宿主接入样板：`ViewModels\MonitorViewModel.cs`（`PushBitmapFrame`）与 `App.xaml.cs` 渲染策略段 |
+| 新弹窗创建（ChromeDialogWindow 骨架/标题条/隐式样式） | `ThirdParty\Kaleidoscope\Kaleidoscope.UI\WPF\README.md` + `Views\LicenseDialog.xaml`（最简样板） |
+| **新建控件/样式前查库内现成件**（场景→控件对照表 + 自绘三条件 + 检索命令） | `ThirdParty\Kaleidoscope\Kaleidoscope.UI\WPF\README.md`「**控件复用索引（按场景查）**」节 + `WPF\AGENT_UI_GUIDE.md`——开工先查，禁止重复造轮子 |
+| **相机/视频帧呈现（高频推帧、丢帧背压、零格式转换）/ 渲染模式（GPU·CPU·远程串流双指针）** | 库件 `Kaleidoscope.UI\WPF\Views\KxFrameSurface.cs` 类头（线程契约 + alpha 语义红线）+ `WPF\Rendering\KxRenderPolicy.cs` 类头（三态覆盖 + 分层窗联动）；宿主接入样板：`ViewModels\MonitorViewModel.cs`（`PushBitmapFrame`）与 `App.xaml.cs` 渲染策略段 |
 | **ROI 标画交互 / 画布比例口径 / 全屏标画弹窗**（序号 10.1 自绘钮登记见下） | `Views\RoiStageController.cs`（三态拖拽 + 按帧比例内接舞台 + 订阅联动）+ `Views\RoiFullscreenDialog.xaml`（最大化弹窗 + 同源 VM） |
 | 自绘控件登记（待评审是否沉库 Kaleidoscope.UI） | `RecipeEditorPage.xaml` 资源 `RoiExpandButton`：纯图标方形"全屏标画"钮（四角扩展箭头 Path，30×30，圆角 9，hover 转 ThemePrimary）——库内 Kx*/Fresh* 按钮族六档均为「文字」或「图标+文字」胶囊，无纯图标方形按钮，故自绘；已满足 Theme* 键 + FocusVisualStyle=Null |
 | 主题键新增（两套字典同键换值 + 契约键段字面值红线） | `Styles/ThemeLight.xaml` + `ThemeDark.xaml` 尾部注释 |

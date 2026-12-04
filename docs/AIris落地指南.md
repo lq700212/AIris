@@ -48,12 +48,24 @@
 | **Qwen3-VL-8B** | **Apache 2.0 ✅ 商用合规** | **当前商用主力（引擎页默认卡）** | 8.8B dense；**BF16 权重约 16~17GB，16GB 卡跑不动**，必须用官方 FP8 权重（约 9GB）单帧约 480ms（batch=1） |
 | **Qwen2.5-VL-7B** | **Apache 2.0 ✅ 商用合规** | **上一代对照（保留退路）** | BF16 约 14GB，16GB 卡原精度可跑；面板/指令跟随弱于 Qwen3，不接受量化的现场用它 |
 | LocateAnything-3B | 仅限研究，**禁商用**（底座 Qwen2.5-3B 也是 Research License，双重非商用） | **仅 POC 摸效果上限** | 单帧约 430ms；la_flash 峰值约 11.7GB；locateanything-batch 批处理 61ms/帧（16 FPS @batch≈32） |
+| VLX-Seek-1.5-10B | **Apache 2.0 ✅ 商用合规**（HF 模型卡标注） | **观察项（等 3B 开源再 POC）**：region 检索式定位，显式拒识不存在目标 | 10B BF16 权重约 20GB，加视觉塔/proposal 检测器/KV **估算 22GB+**，**16GB 卡跑不动**（需 24GB 卡）；官方未公布单帧延迟；3B/0.6B 未开源 |
 | Qwen2.5-VL-3B | Qwen Research License | **不要用**（3B 版不是 Apache） | — |
 | Grounding DINO / Florence-2 / OmDet-Turbo | Apache 2.0 / MIT | 备选（专用检测，语义判断能力弱） | 成熟 |
 | YOLO-World | GPLv3 | 仅限工厂内部自用（卖软件有传染风险） | — |
 
 结论：**POC 可用 LocateAnything 验证效果，出货默认切 Qwen3-VL-8B（FP8）；不接受量化的现场切 Qwen2.5-VL-7B 原精度**。
 两家均为 Apache 2.0，卡上许可证胶囊如实标注（研究许可红/商用绿）。
+
+**VLX-Seek 观察项（2026-12-01 调研，暂不上卡）**：om-ai-lab 的 region 检索式定位模型，
+路线与上面三家都不同——不生成坐标，而是先把候选框编码成 region token（`<obj2><obj5>`），
+让 LLM 做检索引用再映射回框；主打细粒度小目标 + 显式拒绝不存在的目标（`None` 输出），
+Apache 2.0 商用合规，与 AIris 防错场景「螺丝没装上必须如实报没有」的语义最契合。
+**但当前只开源 10B**：BF16 权重约 20GB，加视觉塔/proposal 检测器/KV 估算峰值 22GB+，
+16GB 现场卡与 4GB 开发机都跑不动；无 vLLM/Ollama 集成（只有官方 Python 推理脚本，
+接 AIris 需自研 FastAPI 走 `custom` 协议）；官方仅测 Linux CUDA/NPU 与 macOS MPS，
+Windows 原生未验证。**等 3B 权重开源后再进 POC 评估**；评估时可用 `--bbox-list`
+直接喂 ROI 标画框跳过内置 WeDetect 检测器——但 proposal 召回不到即无解，是该路线固有短板。
+
 模型输出口径全链路统一为 **0~1000 归一化框**（左上/右下整数），与 ROI 归一化天然同源；
 Qwen3-VL 原生输出 `bbox_2d` 同口径，`InferClient`/`BoxParser` 零改动。
 
@@ -249,6 +261,7 @@ Qwen3-VL 原生输出 `bbox_2d` 同口径，`InferClient`/`BoxParser` 零改动�
 | **Qwen2.5-VL-3B**（Ollama GGUF Q4） | GGUF ≈ 3.2GB | 4GB 可整塞（2026-11-28 本机实测可跑） | ✅ 唯一能跑的一张 | 精度/吞吐只够链路验证：单帧 12~39s，框偏移 10~20% |
 | **Qwen2.5-VL-7B** | BF16 ≈ 14GB | 按 15~16GB 预留 | ❌ 差约 4 倍 | Q4 量化后 ~5GB，仍超 4GB，只能层卸载到 CPU |
 | **Qwen3-VL-8B** | BF16 ≈ 16~17GB / FP8 ≈ 9GB | FP8 按 12~13GB 预留 | ❌ 双重不满足 | FP8 需要 Ada 架构，Turing 用不了 |
+| **VLX-Seek-1.5-10B** | BF16 ≈ 20GB（官方无量化权重） | 估算 22GB+（视觉塔 + proposal 检测器 + KV；官方未公布实测） | ❌ 差约 5 倍 | 10B dense，需 24GB 卡（4090/5090）；无 GGUF/AWQ 现成产物 |
 
 **除了显存，还有两条架构代际红线**（买卡 / 选量化方案前必须确认）：
 

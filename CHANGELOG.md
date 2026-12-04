@@ -2,6 +2,60 @@
 
 > 版本史：最新在顶部。commit 前同轮工作只追加 `###` 小节不加版本号。
 
+## V0.1.22（2026-12-04）Kaleidoscope 库升级 V1.6.1 + UI 控件库按平台重构（WPF/WinForms 分目录）
+
+### 一、submodule 更新
+
+- `ThirdParty/Kaleidoscope` 指针 `7010d41 → 359a43b`（库 V1.6.1），submodule 内清理旧
+  `Kaleidoscope.UI/bin|obj` 残留（旧工程目录已不存在，构建产物一并移除）。
+- 库 V1.6.0 把 UI 控件库按平台重构：`Kaleidoscope.UI/` 成为跨平台 UI 总目录，下分
+  `WPF/`（程序集仍 `Kaleidoscope.UI`）与 `WinForms/`（程序集仍 `Kaleidoscope.UI.WinForms`）；
+  **程序集名/命名空间/类型名/`using`/目标框架裁剪属性全部不变，引用方只改 csproj 路径**。
+
+### 二、AIris 侧同步
+
+- `AIris.WPF/AIris.WPF.csproj`：`ProjectReference` 路径改为
+  `..\ThirdParty\Kaleidoscope\Kaleidoscope.UI\WPF\Kaleidoscope.UI.csproj`。
+- `App.xaml` 的 pack URI **无需改动**：实查新 DLL 资源表仍是 `themes/*.baml`
+  （ChromeStyles/FreshStyles/ShellStyles/DefaultLight/Generic），资源路径未随物理目录漂移。
+- `AGENTS.md` 约定索引同步：控件复用索引 README 改指 `Kaleidoscope.UI\WPF\README.md`、
+  grep 路径改 `Kaleidoscope.UI/WPF/Themes/*.xaml`、KxFrameSurface/KxRenderPolicy 库件路径
+  补 `WPF\`、新增 `WPF\AGENT_UI_GUIDE.md`（3 分钟视觉规范/尺寸速查/禁止清单）入口；
+  submodule 行补充 UI 库按平台分目录说明。
+
+### 三、验证
+
+- MSBuild `AIris.WPF.csproj /t:Restore,Build`：**0 error**，`00_ExeBuild\AIris.WPF.exe` 生成。
+- 启动冒烟：主窗「AI 智瞳」正常出现、Responding，库字典（顶栏胶囊/按钮/输入框/状态胶囊）
+  加载无缺键；`Tools\shot_ui.ps1` 物理点击切 5 页截图目检（monitor/recipe/engine/audit/settings）
+  全部正常。
+- 弹窗链路：物理点击「新建配方」→ 弹窗正常打开（橙粉标题条/圆角/输入框/取消·下一步按钮
+  样式齐全）→「取消」关闭正常。
+
+## V0.1.21（2026-12-01）模型选型：VLX-Seek 观察项入档（region 检索式定位，等 3B 开源再 POC）
+
+### 一、调研结论（2026-12-01）
+
+- **VLX-Seek 1.5-10B**（om-ai-lab）进入选型观察项：**region 检索式定位**——不生成坐标，
+  先把候选框编码成 region token（`<obj2><obj5>`）让 LLM 检索引用、再映射回框，
+  与 LocateAnything 的坐标生成路线本质不同（框质量取决于 proposal 召回，召回不到即无解）。
+  显式训练 absent-target rejection（`None` 输出）+ hard-negative 拒识样本，
+  对防错场景「目标不存在必须如实报没有」语义最契合；**Apache 2.0 商用合规**（HF 模型卡标注）。
+  官方 blog 直接对标：细粒度感知/具身 grounding benchmark 强于 LocateAnything，幻觉率更低。
+- **暂不上卡的原因**：仅开源 10B（0.6B/3B 在路线图、未放权重），BF16 权重约 20GB、
+  加视觉塔/proposal 检测器/KV **估算峰值 22GB+**，16GB 现场卡（5070 Ti）与 4GB 开发机都跑不动，
+  需 24GB 卡（4090/5090）；无 vLLM/Ollama 集成（官方只有 Python 推理脚本，接 AIris 要自研
+  FastAPI 走 `custom` 协议）；官方仅测 Linux CUDA/NPU 与 macOS MPS，**Windows 原生未验证**。
+- **POC 接入思路存档**：`--bbox-list` 可直接喂 ROI 标画框、跳过内置 WeDetect 检测器——
+  评估时按「同工位画面 + 同 prompt」做 A/B，对照框稳定性 / 拒识准确率 / 单帧延迟三项。
+- 与 Qwen2.5-VL 的分工不变：通用理解/指令跟随与部署生态仍以 Qwen 系为准，VLX-Seek 只补
+  「细粒度小目标 + 拒识」这项专用能力；用户手动选定的 Qwen2.5-VL-3B 链路验证配置不动。
+
+### 二、文档改动
+
+- `docs/AIris落地指南.md` §2.1：选型表新增 VLX-Seek-1.5-10B 行 + 结论段新增「观察项」说明；
+- 同文 §2.9.2：引擎卡显存门槛表同步新增一行（估算 22GB+、需 24GB 卡，标注「官方未公布实测」）。
+
 ## V0.1.20（2026-11-28）Magpie 反代接入 + 启动卡顿治本 + 引擎页交互收口：DeepSeek V4.1 Flash 内置卡 + KxBackground 后台门面 + 牌堆悬浮重做
 
 > **定位声明**：本条是**云端模型验证链路**，违反项目「全本地离线部署」定位——仅用于

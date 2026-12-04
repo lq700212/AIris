@@ -38,7 +38,7 @@
       <Private>true</Private>
     </ProjectReference>
     <!-- Kaleidoscope.UI：WPF 控件库（多目标库，MSBuild 按 Directory.Build.props 裁剪后自动选 net472 产物） -->
-    <ProjectReference Include="..\ThirdParty\Kaleidoscope\Kaleidoscope.UI\Kaleidoscope.UI.csproj">
+    <ProjectReference Include="..\ThirdParty\Kaleidoscope\Kaleidoscope.UI\WPF\Kaleidoscope.UI.csproj">
       <Private>true</Private>
     </ProjectReference>
   </ItemGroup>
