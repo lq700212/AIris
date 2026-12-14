@@ -3,7 +3,7 @@
 
   ┌──────────────────────────────────────────────────────────────────────────┐
   │ ◉ AI 智瞳  (◉运行监控)(▤配方中心)(🧠检测引擎)(▦审计追溯)(⚙设备集成)        │ ← 52px 渐变顶栏
-  │                      [引擎态][相机态][Mock 数据] [🌓]   — ▢ ✕        │   菜单收拢进顶栏
+  │                      [引擎态][相机态][Mock 数据] [🌙]   — ▢ ✕        │   菜单收拢进顶栏
   ├──────────────────────────────────────────────────────────────────────────┤
   │                                                                          │
   │   ContentControl（CurrentPage → DataTemplate 映射 6 个页面）              │ ← 内容 *
@@ -28,9 +28,11 @@
     【2026-11-28 状态真实化】文字与圆点都绑运行态（EngineIndicator/EngineStatus、
     CameraIndicator/CameraStatus）：绿=在线、橙=Mock/回落、红=离线，不再写死"在线"+绿点。
     「Mock 数据」是全局演示开关（相机+引擎一起切），激活时按钮高亮；
-  · 三窗钮与主题钮用自绘 AiTopGhostButton（hover 白 16% 半高药丸垫），关闭钮
+  · 三窗钮用自绘 AiTopGhostButton（hover 白 16% 半高药丸垫），关闭钮
     AiTopCloseButton（hover 红底半高药丸垫）——不再用库 KxTitleCloseButton 的
     整块方形红底（无边框圆角窗右上角方角 hover 垫与窗体 16 圆角打架）；
+  · 主题钮 = 库 KxThemeSwitchButton（V2.6.1 沉淀：26px 圆形图标钮 + 月亮↔太阳
+    月相动画，IsDarkTheme 双向绑定、控件自己翻转状态，禁止再绑 Command）；
   · 【窗体圆角（2026-11-22 用户反馈：窗口化要圆角、全屏不要）】分层真圆角三件套
     由基类 ChromeBorderlessWindow 提供（AllowsTransparency+透明窗底+根 Border 圆角
     +Clip 裁溢出），本窗只负责：CornerRadius=16（C 方案 radius 16 口径，与弹窗卡片
@@ -38,7 +40,7 @@
     兜底）——Window 级禁写 Background（基类 Transparent 才能四角透桌面，写本地值
     =四角实底直角）；最大化归零/还原恢复由基类 StateChanged 联动，XAML 初始
     WindowState=Maximized 的补偿见 code-behind Loaded；
-  · 🌓/最小化/最大化钮 hover 白 16% 药丸垫（AiTopGhostButton）；关闭钮 hover 红底；
+  · 最小化/最大化钮 hover 白 16% 药丸垫（AiTopGhostButton）；关闭钮 hover 红底；
   · 【屏幕适配（2026-11-23）】本窗与全部宿主基类样式统一用 MinHeight/MinWidth +
     UseLayoutRounding，不用固定 Height/Width 承载形状；胶囊圆角由 PillRadius 转换器
     绑定 ActualHeight/2——DPI 150%/字体放大/窗口比例变化时胶囊整体变长高、圆角同步
@@ -157,6 +159,21 @@
                     <Setter Property="FontWeight" Value="SemiBold"/>
                 </DataTrigger>
             </Style.Triggers>
+        </Style>
+
+        <!-- 顶栏主题切换钮（KxThemeSwitchButton）配色：
+             【为什么走 Style 而不是实例属性】KxIconButton 在鼠标进入时把 Foreground
+             临时绑定到 HoverForeground、离开时 ClearBinding——实例上直接给
+             Foreground 本地值会在第一次 hover 后被绑定顶掉，解除绑定后回落到
+             Generic.xaml 隐式样式的 Brush.Shell.FgDim（暗灰），表现为"按钮变暗后
+             再也回不来"（库头注释纪律③）。Style Setter 在 ClearBinding 后仍生效，
+             白色图标能稳定恢复。顶栏是固定橙粉渐变彩底，五色全部用白系字面值。 -->
+        <Style x:Key="AiTopThemeButton" TargetType="{x:Type views:KxThemeSwitchButton}">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="HoverForeground" Value="#FFFFE3B8"/>
+            <Setter Property="GlowBrush" Value="#3DFFFFFF"/>
+            <Setter Property="RingBrush" Value="#55FFFFFF"/>
+            <Setter Property="RippleBrush" Value="#66FFFFFF"/>
         </Style>
 
         <!-- 顶栏关闭钮（药丸口径与 AiTopGhostButton 一致：hover 红底半高药丸垫，
@@ -309,8 +326,12 @@
                             Style="{StaticResource AiTopMockButton}"
                             ToolTip="Mock 数据模式：相机与引擎都切到内置演示数据（无设备/无模型时看效果）"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
-                    <Button Command="{Binding ToggleThemeCommand}" Content="🌓"
-                            Style="{StaticResource AiTopGhostButton}" FontSize="14" MinWidth="32" MinHeight="26"
+                    <!-- 主题切换：库 KxThemeSwitchButton（V2.6.1 沉淀）——26px 圆形图标钮
+                         + 月亮↔太阳月相动画（浅→深：月牙注墨变圆绽放成太阳；反向收光变缺抽墨）。
+                         IsDarkTheme 双向绑定，控件在动画拍子自己翻转状态（纪律①：不许绑 Command，
+                         会互相覆盖）；顶栏是固定橙粉渐变彩底，图标白字、hover 主色柔光用白系垫。 -->
+                    <views:KxThemeSwitchButton IsDarkTheme="{Binding IsDarkTheme, Mode=TwoWay}"
+                            Style="{StaticResource AiTopThemeButton}"
                             Margin="2,0,0,0" ToolTip="切换深浅主题"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
                 </StackPanel>

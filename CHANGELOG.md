@@ -2,6 +2,30 @@
 
 > 版本史：最新在顶部。commit 前同轮工作只追加 `###` 小节不加版本号。
 
+## V0.1.23（2026-12-14）Kaleidoscope 库升级 V1.14.0 + 主题切换按钮换库件 KxThemeSwitchButton
+
+- **submodule 更新**：`ThirdParty/Kaleidoscope` 指针 `359a43b → d5dc2ac`
+  （库 V1.6.1 → V1.14.0，22 个提交：KxIconButton 圆形图标按钮族 + 24 网格图标库、
+  KxThemeSwitchButton 主题开关、KxLiquidGlassBar、KxDateTimePicker、KxFrost 毛玻璃、
+  KxScreenFit 弹窗适配、KxTitleBar、KxSettingsButton 等；WPF/WinForms 双栈同步）。
+- **顶栏主题按钮换库沉淀件**：🌓 字符钮（AiTopGhostButton）→ 库
+  `KxThemeSwitchButton`（V2.6.1）：26px 圆形图标钮 + 月亮↔太阳月相单向链动画
+  （浅→深：月牙注墨→变圆→绽放成太阳；深→浅反向），图标任意 DPI 线条一致，
+  自带 AccessibilityName「切换主题」。
+  - `MainViewModel`：删 `ToggleThemeCommand`，新增 `IsDarkTheme` 双向属性——
+    控件在动画拍子自己翻转状态，宿主绑 Command 会互相覆盖（控件头注释纪律①）；
+    setter 调 `ThemeService.SetDark`（整字典替换 + INI 落盘不变）。
+  - `MainWindow.xaml`：按钮区替换并更新头注释；顶栏彩底图标白字、hover 米白、
+    柔光/描边/涟漪用白系半透明垫。
+    【配色修复】五个颜色属性必须走 Style（`AiTopThemeButton`），不能写在实例上——
+    KxIconButton 鼠标进入时把 Foreground 临时绑定到 HoverForeground、离开时
+    ClearBinding，实例本地值会在第一次 hover 后被顶掉、回落到隐式样式暗灰键
+    （Brush.Shell.FgDim），表现为"切深色再切回来按钮变暗回不来"；Style Setter
+    在 ClearBinding 后仍生效，白色图标稳定恢复。
+- **验证**：MSBuild 0 error；启动冒烟主窗正常；无障碍树确认按钮名「切换主题」；
+  语义 Invoke + `click_ui.ps1` 物理实点（WindowChrome 命中验证）各点击两次，
+  浅↔深往返切换成功、月相图标随主题翻转、页面主题字典联动正常。
+
 ## V0.1.22（2026-12-04）Kaleidoscope 库升级 V1.6.1 + UI 控件库按平台重构（WPF/WinForms 分目录）
 
 ### 一、submodule 更新

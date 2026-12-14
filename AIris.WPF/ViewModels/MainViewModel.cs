@@ -29,7 +29,6 @@ namespace AIris.WPF.ViewModels
             // 初始页 = 运行监控台（对位设计稿默认页）
             _currentPage = _pages[0];
 
-            ToggleThemeCommand = new RelayCommand(() => Services.ThemeService.Toggle());
             NavigateCommand = new RelayCommand(p => Go(p as string));
             ToggleMockCommand = new RelayCommand(ToggleMock);
 
@@ -66,8 +65,26 @@ namespace AIris.WPF.ViewModels
         /// <summary>dock 导航（参数 = 页面 Id）。</summary>
         public ICommand NavigateCommand { get; }
 
-        /// <summary>顶栏明暗主题切换。</summary>
-        public ICommand ToggleThemeCommand { get; }
+        /// <summary>
+        /// 顶栏明暗主题开关（KxThemeSwitchButton 双向绑定）。
+        /// 【为什么不是 Command】库 KxThemeSwitchButton 在月相动画的对应拍子自己翻转
+        /// IsDarkTheme（浅→深第三段开头、深→浅第一段开头），宿主若再绑 Command 各切一次
+        /// 会互相覆盖（表现为"闪一下又变回去"）——见控件头注释纪律①。
+        /// </summary>
+        public bool IsDarkTheme
+        {
+            get { return _isDarkTheme; }
+            set
+            {
+                if (SetProperty(ref _isDarkTheme, value))
+                {
+                    // SetDark 整字典替换 ThemeLight↔ThemeDark 并落 INI；控件在动画中途
+                    // 翻转本属性，背景（主题字典）在点击瞬间先变，图标动画在新主题色上继续
+                    Services.ThemeService.SetDark(value);
+                }
+            }
+        }
+        private bool _isDarkTheme = Services.ThemeService.IsDark;
 
         /// <summary>顶栏「Mock 数据」全局开关（相机 + 引擎一起切演示数据）。</summary>
         public ICommand ToggleMockCommand { get; }
