@@ -9,6 +9,7 @@
   │   ContentControl（CurrentPage → DataTemplate 映射 6 个页面）              │ ← 内容 *
   │                                                                          │
   └──────────────────────────────────────────────────────────────────────────┘
+
   设计要点（2026-11-22 定版 + 2026-11-23 全面对位设计稿 C 方案重做）：
   · 底部 Dock 收拢进顶栏（菜单栏形态）；导航胶囊 AiNavCapsule 是**自绘纯药丸**，
     形状口径 = 设计稿 `.navpill .item`：CornerRadius 取半高（CSS 变量 radius-pill）、
@@ -16,8 +17,18 @@
     【口径变更】2026-11-22 曾按 HJVision 主窗的 CornerRadius 7 短圆角做过一版，
     2026-11-23 用户拿设计稿逐像素比对后要求「还原设计图一模一样的弧度」，
     改为半高圆角药丸（PillRadius 转换器）；7 圆角旧口径作废，不要再回退。
+    【2026-12-16 点击动效 = 液态玻璃滑动胶囊（样式不变）】用户定版：胶囊样式不动，
+    只把"点击切换"从整块瞬跳改成液态玻璃动效——ItemsPanel 换库件
+    KxLiquidGlassBar，专门绘制那块选中白胶囊：在 tab 间弹簧滑动（宽度弹簧比位置
+    软，切换不同宽度项时像液滴拖长再回弹）、按在选中项上放大 6% 抬升、松开回弹；
+    导航条自身的玻璃底/亮边/柔影全部留空（库纪律：空刷子＝不画对应层），
+    所以导航区视觉与旧版逐像素一致，只有切换动效不同。按钮仍是原
+    RadioButton + AiNavCapsule；**选中白底从按钮模板移到胶囊**（否则瞬跳白底和
+    滑动胶囊会形成双白块）。
   · 配色因顶栏橙粉渐变彩底宿主化：未选中白字 92% / hover 白 16% 药丸垫 /
-    选中白底药丸 + 主色字（反转强调）；RadioButton+GroupName="DockNav" 天然互斥；
+    选中白底药丸 + 主色字（反转强调）；全部用字面值白系（顶栏固定彩底，
+    浅深主题下一致）。选中底色就是纯白（与旧版一致）——滑动胶囊只动位置和
+    按压缩放，不引入玻璃底/亮边/磨砂等额外视觉；
   · 【WindowChrome 命中红线】ChromeBorderlessWindow 的 WindowChrome.CaptionHeight
     （本窗 CaptionHeight=52=顶栏全高）区域内点击默认被吞成拖窗——顶栏内全部交互
     元素（导航胶囊/🌓/三窗钮）必须设 shell:WindowChrome.IsHitTestVisibleInChrome=True，
@@ -40,6 +51,9 @@
     兜底）——Window 级禁写 Background（基类 Transparent 才能四角透桌面，写本地值
     =四角实底直角）；最大化归零/还原恢复由基类 StateChanged 联动，XAML 初始
     WindowState=Maximized 的补偿见 code-behind Loaded；
+    【2026-12-16 圆角定版】主窗分层恒开（UseLayeredWindow=>true）：非分层窗在 Win10
+    只能用 SetWindowRgn 做 1bit 硬裁剪，16px 圆角可见像素阶梯（用户实拍毛刺）；分层后
+    圆角由 WPF 合成器抗锯齿绘制，任何系统都平滑。性能实测与取舍见 code-behind 类头；
   · 最小化/最大化钮 hover 白 16% 药丸垫（AiTopGhostButton）；关闭钮 hover 红底；
   · 【屏幕适配（2026-11-23）】本窗与全部宿主基类样式统一用 MinHeight/MinWidth +
     UseLayoutRounding，不用固定 Height/Width 承载形状；胶囊圆角由 PillRadius 转换器
@@ -79,7 +93,12 @@
 
         <!-- 导航胶囊（对位设计稿 .navpill .item，2026-11-23 用户定版：Icon + 文字，不要圆点）：
              半高圆角药丸（PillRadius 绑定 ActualHeight/2）/ 高 30 / Padding 0 14 /
-             间距 4（左右各 2）/ 未选中 92% 白字 / hover 白 16% / 选中白底主色字。
+             间距 4（改由 KxLiquidGlassBar.ItemSpacing 控制，按钮不再带 Margin）/
+             未选中 92% 白字 / hover 白 16% / 选中主色字 + 加粗。
+             【2026-12-16 用户定版：样式不变，只换点击动效】选中白底改由库件
+             KxLiquidGlassBar 的弹簧滑动胶囊绘制（液滴拖拽 + 按压抬升放大回弹），
+             按钮模板里不再画选中底色——否则"瞬跳白底 + 滑动胶囊"会形成双白块；
+             除此之外白字/hover 垫/主色字/加粗/半高圆角与旧版逐像素一致。
              GroupName 固定值跨 ItemTemplate 容器互斥；FocusVisualStyle 清空防焦点虚线框。
              Icon 字符沿用现有绑定（用户明确：导航 Icon 不改）。
              屏幕适配（2026-11-23）：用 MinHeight 而不是 Height——窗口/字体/DPI 变化时胶囊
@@ -91,7 +110,6 @@
             <Setter Property="Foreground" Value="#EBFFFFFF"/>
             <Setter Property="MinHeight" Value="30"/>
             <Setter Property="Padding" Value="14,0"/>
-            <Setter Property="Margin" Value="2,0"/>
             <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
@@ -108,11 +126,17 @@
                             </StackPanel>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
+                            <!-- hover 垫只给未选中项：选中项的白胶囊由滑动层绘制，
+                                 若这里再叠 16% 白，选中胶囊会被提亮（与旧版观感不符） -->
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsChecked" Value="False"/>
+                                </MultiTrigger.Conditions>
                                 <Setter TargetName="Bd" Property="Background" Value="#29FFFFFF"/>
-                            </Trigger>
+                            </MultiTrigger>
+                            <!-- 选中：只改文字色与字重（白底药丸由 KxLiquidGlassBar 画，带滑动动效） -->
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="White"/>
                                 <Setter Property="Foreground" Value="{DynamicResource ThemePrimary}"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </Trigger>
@@ -250,17 +274,33 @@
                     <TextBlock Text="AIris Monitor" FontSize="11" Foreground="#B3FFFFFF" Margin="8,1,0,0" VerticalAlignment="Center"/>
                 </StackPanel>
 
-                <!-- 菜单导航（收拢自底部 Dock）：占满剩余宽度并居中，对位设计稿 .navpill -->
+                <!-- 菜单导航（收拢自底部 Dock）：占满剩余宽度并居中，对位设计稿 .navpill。
+                     【2026-12-16 点击动效 = 液态玻璃滑动胶囊】ItemsPanel 换库件
+                     KxLiquidGlassBar——它在本控件范围内**只画选中白胶囊**：
+                       · 切页时胶囊在 tab 间弹簧滑动（位置/宽度两路弹簧，宽度更软，
+                         切不同宽度项时像液滴被拖长再回弹）；
+                       · 按在选中项上放大 LiftScale=6% 抬升，松开回弹；
+                       · 导航条自身的玻璃底/外圈/柔影全部留空——库纪律"空刷子＝
+                         不画对应层"，因此导航区观感与原版逐像素一致，别手贱把
+                         GlassFill/GlassStroke 填上（那就变成另一套样式了）；
+                       · ContentInset=0 + ItemSpacing=4：胶囊矩形与按钮矩形严格
+                         重合、项间距等于旧版按钮 Margin 2,0 的合计口径。
+                     按钮仍是原 RadioButton + AiNavCapsule 样式；附加属性
+                     KxLiquidGlassBar.IsActive 与 IsChecked 绑同一份 IsCurrent
+                     （导航条只认附加属性，IsChecked 管文字色）。 -->
                 <ItemsControl Grid.Column="1" ItemsSource="{Binding DockPages}" VerticalAlignment="Center"
                               HorizontalAlignment="Center">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" IsItemsHost="True"/>
+                            <views:KxLiquidGlassBar ContentInset="0" ItemSpacing="4"
+                                                    ActiveFill="White"
+                                                    LiftScale="0.06"/>
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <RadioButton Style="{StaticResource AiNavCapsule}"
+                                         views:KxLiquidGlassBar.IsActive="{Binding IsCurrent, Mode=OneWay}"
                                          AutomationProperties.Name="{Binding Title}"
                                          Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                          CommandParameter="{Binding Id}"

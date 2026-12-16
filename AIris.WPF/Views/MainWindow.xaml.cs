@@ -14,14 +14,25 @@ namespace AIris.WPF.Views
         private readonly MainViewModel _vm;
 
         /// <summary>
-        /// 分层透明窗开关（基类构造期读取）：与进程渲染策略联动。
-        /// 硬件渲染（本地 GPU）→ 关分层：AllowsTransparency=True 会强制整窗软件渲染，
-        /// 5MP 相机画面 8fps 的缩放/合成会全压 CPU（实测单核 50%+、画面卡顿）；
-        /// 关掉后视频走 GPU，圆角由基类 SetWindowRgn 物理裁剪（主窗默认最大化无圆角，
-        /// 视觉零差异），文字还顺带恢复 ClearType。
-        /// 软件渲染（远程串流/INI 强制）→ 保持分层：反正都是 CPU，保留真圆角与柔影。
+        /// 分层透明窗开关（基类构造期读取）：**恒定开启**（2026-12-16 圆角定版）。
+        ///
+        /// 【为什么改恒开】非分层分支在 Windows 10 上只能用 SetWindowRgn 做 1bit
+        /// 硬裁剪圆角——16px 圆角在深色桌面上能清晰看到像素阶梯（用户实测反馈
+        /// "圆角有毛刺"，库 V2.10.x 已把该限制写进 ChromeBorderlessWindow 类头）。
+        /// Win11 虽有 DWM 原生圆角，但本软件现场工控机以 Win10 为主；只有分层窗口
+        /// 的圆角由 WPF 合成器绘制，才是**任何系统都抗锯齿**的唯一方案。
+        ///
+        /// 【性能实测（2026-12-16，i7-13700 16 核 / 2560×1400 / DPI 100%）】
+        /// 监控页运行 Mock 相机 2592×1944 @ 8fps + 整页 UI 软件合成：
+        /// 进程总 CPU ≈ 0.7%（单核等效 ≈ 10.5%），画面流畅无卡顿。
+        /// 早期"分层=单核 50%+"的结论来自 Image+BitmapSource 旧帧路径，KxFrameSurface
+        /// 推帧改造后已不成立；若未来帧率/分辨率显著加大，先量了再说，别凭旧笔记关分层。
+        ///
+        /// 【代价】ClearType 被系统强制降级为灰度抗锯齿（分层窗口的平台限制）：
+        /// 12px 中文在 100% DPI 下实测仍清晰（Tools/Shots 目检），仅笔画锐度略降。
+        /// 取舍：圆角视觉正确 > 文字亚像素锐度。
         /// </summary>
-        protected override bool UseLayeredWindow => !Kaleidoscope.UI.Rendering.KxRenderPolicy.IsSoftwareRendering;
+        protected override bool UseLayeredWindow => true;
 
         public MainWindow(MainViewModel vm)
         {

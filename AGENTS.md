@@ -114,8 +114,9 @@
    ASCII 布局图；Core 业务类头注释写清与设计稿页面/落地指南章节的对应关系。
 7. **任务归类按"动了什么"不按"主业是什么"**：新建/改造任何界面即界面任务，先对照
    设计稿 C 方案逐项对位，交付时截图目检汇报；Core 任务附带改界面同样触发。
-8. **改动默认改干净改彻底**：删旧逻辑不留新旧兼容分支/回落/灰度开关，旧键、旧调用点、
-   旧样式键**同步一次改到位**；仅当用户当次明确要求兼容某点才例外。
+8. **改动默认改干净改彻底（本项目未上线，不存在任何兼容包袱）**：删旧逻辑不留新旧兼容分支/
+   回落/灰度开关/deprecated 包装，旧键、旧调用点、旧样式键、旧文件**同步一次删净或改到位**；
+   不要问"要不要保留旧的"——没明说就是彻底改。仅当用户当次明确要求兼容某点才例外。
 9. **UI 改动必须截图目检**：Edge/PrintWindow 截图对照设计稿 C 方案，发现不对当场修
    （绑定静默失败、浅色下写死深色这类问题只有目检能抓）。
 10. **UI 开工先查 Kaleidoscope 控件复用索引，库内确无对应物才允许自绘**（2026-11-22 主窗导航胶囊
@@ -164,6 +165,7 @@
 | 动这块 | 先读 |
 | --- | --- |
 | 新弹窗创建（ChromeDialogWindow 骨架/标题条/隐式样式） | `ThirdParty\Kaleidoscope\Kaleidoscope.UI\WPF\README.md` + `Views\LicenseDialog.xaml`（最简样板） |
+| **窗口圆角/四角毛刺**（分层 AA vs Win10 Region 1bit 硬裁剪） | `Views\MainWindow.xaml.cs` 类头（分层性能实测与取舍）+ 库 `ChromeBorderlessWindow` 类头（V2.10.7 圆角策略：Win11 DWM / Win10 Region 回退） |
 | **新建控件/样式前查库内现成件**（场景→控件对照表 + 自绘三条件 + 检索命令） | `ThirdParty\Kaleidoscope\Kaleidoscope.UI\WPF\README.md`「**控件复用索引（按场景查）**」节 + `WPF\AGENT_UI_GUIDE.md`——开工先查，禁止重复造轮子 |
 | **相机/视频帧呈现（高频推帧、丢帧背压、零格式转换）/ 渲染模式（GPU·CPU·远程串流双指针）** | 库件 `Kaleidoscope.UI\WPF\Views\KxFrameSurface.cs` 类头（线程契约 + alpha 语义红线）+ `WPF\Rendering\KxRenderPolicy.cs` 类头（三态覆盖 + 分层窗联动）；宿主接入样板：`ViewModels\MonitorViewModel.cs`（`PushBitmapFrame`）与 `App.xaml.cs` 渲染策略段 |
 | **ROI 标画交互 / 画布比例口径 / 全屏标画弹窗**（序号 10.1 自绘钮登记见下） | `Views\RoiStageController.cs`（三态拖拽 + 按帧比例内接舞台 + 订阅联动）+ `Views\RoiFullscreenDialog.xaml`（最大化弹窗 + 同源 VM） |

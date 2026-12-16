@@ -2,6 +2,63 @@
 
 > 版本史：最新在顶部。commit 前同轮工作只追加 `###` 小节不加版本号。
 
+## V0.1.24（2026-12-16）AutoDL 云 GPU POC 部署指南 + 顶栏导航液态玻璃滑动动效 + 主窗圆角分层抗锯齿
+
+- **新增 `docs/AutoDL部署指南.md`**：把 §2.9.7「云 GPU 做 POC」落成可照抄操作版——
+  选卡/镜像/计费策略（4090 24GB + 无卡模式省钱）、两个 pip 包（vllm≥0.11 + modelscope）、
+  ModelScope 下 Qwen3-VL-8B-Instruct、vLLM 启动参数逐项解释（`--port 6006` 是 AutoDL 映射硬要求、
+  `--enforce-eager` 规避 bbox 上移 14% 社区 bug、`--max-model-len 16384` 吃 5MP 帧视觉 token）、
+  网络两条路（SSH 隧道推荐 / 自定义服务 https 域名及 413 限流坑）、引擎页字段对照、
+  三层验收（合成图坐标 → AIris 链路 → 10 类零件批量检出率脚本）、12 条坑位表与费用参考。
+- **`docs/AIris落地指南.md` §2.9.7**：加本文链接入口。
+
+### 顶栏导航点击动效升级为液态玻璃滑动胶囊（2026-12-16 用户定版：样式不变）
+
+- `MainWindow.xaml` 导航 ItemsPanel：`StackPanel` → 库件 `KxLiquidGlassBar`（V2.7.0）——
+  选中白胶囊改由它绘制：切页时在 tab 间**弹簧滑动**（位置/宽度两路弹簧，宽度更软，
+  切不同宽度项时像液滴被拖长再回弹）、按在选中项上放大 6% 抬升、松开回弹；
+  导航条自身的玻璃底/亮边/外圈/柔影全部留空（库纪律「空刷子＝不画对应层」）——
+  **导航区视觉与原版逐像素一致，只换动效**，不要手贱补 GlassFill/GlassStroke。
+- `AiNavCapsule` 样式：删 `Margin`（项间距改由 `ItemSpacing=4` 控制，胶囊矩形与按钮
+  矩形严格重合）；**选中白底从按钮模板移到滑动胶囊**（否则"瞬跳白底 + 滑动胶囊"
+  双白块）；hover 垫改 `MultiTrigger`（只给未选中项，选中胶囊不再被叠亮）；
+  其余（92% 白字/半高圆角/主色字/加粗）不变。附加属性 `KxLiquidGlassBar.IsActive`
+  与 `IsChecked` 绑同一份 `IsCurrent`（前者驱动胶囊，后者管文字色）。
+- `Tools/shot_ui.ps1`：UIA 导航定位条件放宽为 Button/RadioButton 双类型，
+  更换导航控件实现后截图脚本不失效。
+- 验证：MSBuild 0 error；5 页截图选中项橙色文字像素 275~357（对照态 69 即失效）；
+  物理点击「审计追溯」实测：点击后 120ms 的中间帧胶囊位于旧位与目标之间（弹簧滑动
+  生效）、900ms 后精确到位；浅深主题下导航颜色口径不变（全部字面值白系 + ThemePrimary）。
+
+### Kaleidoscope 库升级 V2.10.7 + 主窗圆角改分层抗锯齿（消除四角像素毛刺）
+
+- **submodule 更新**：`ThirdParty/Kaleidoscope` 指针 `d5dc2ac → 8fa6e0b`（库 V1.14.0 →
+  V2.10.7，含 V2.10.6 KxShadowCard 圆角阴影浮层卡片 / KxNavButton 自定义内容配色修复 /
+  KxLiquidGlassBar.PillCornerRadius，以及 V2.10.7 窗口圆角策略升级）。
+- **主窗圆角毛刺根因**：非分层窗口圆角只能 `CreateRoundRectRgn + SetWindowRgn` 做 1bit
+  硬裁剪（无抗锯齿），16px 圆角在深色桌面上可见像素阶梯；本机 Win10 19044 无 DWM 原生
+  圆角 API，Win32 层没有第二条平滑路径。
+- **修复（宿主）**：`MainWindow.UseLayeredWindow` 改**恒 true**——圆角与柔影交给 WPF
+  合成器抗锯齿绘制，任何系统都平滑。旧注释"分层=5MP 画面单核 50%"来自 Image+BitmapSource
+  旧帧路径，KxFrameSurface 推帧改造后已不成立：实测 Mock 相机 2592×1944@8fps + 整页软件
+  合成，进程总 CPU ≈0.7%（单核等效 ≈10.5%），画面流畅。代价是 ClearType 降级为灰度
+  抗锯齿（12px 中文仍清晰，Shots 目检确认），取舍=圆角视觉正确 > 文字亚像素锐度。
+- **修复（库，V2.10.7）**：`ChromeBorderlessWindow` / `ChromeDialogWindow` 非分层分支补
+  Win11 DWM 原生圆角轨道（`KxShellInterop.TrySetDwmRoundedCorners`，还原 ROUND / 最大化
+  DONOTROUND），不再让 SetWindowRgn 覆盖系统抗锯齿边缘；Win10 保留 Region 回退，类头注释
+  写明"Win10+非分层=圆角必毛刺，追平滑必须分层"的硬限制，杜绝后来者再走弯路。
+- 验证：MSBuild 0 error；真实屏幕截还原态四角像素连续渐变无阶梯（浅/深主题各验，
+  场景：启动最大化 → 还原 1920×1029 居中）；五页截图正常；顶栏物理点击「检测引擎」
+  「审计追溯」实点生效；物理拖拽右边缘改宽 1920→1770 生效（分层下 WindowChrome
+  缩放热区正常）；最大化态铺满工作区 2560×1400 不盖任务栏。
+
+### 为什么
+
+用户问「如何用 AutoDL 部署模型测试视觉识别效果、要装什么软件」——宿主侧
+（`HttpDetectionEngine` + 四协议 + 引擎卡）已全就绪，唯一缺的是服务端部署的操作步骤；
+本文补齐从租卡到检出率报告的全流程，软件清单明确为「云端 2 个 pip 包、本地 0 安装」。
+
+
 ## V0.1.23（2026-12-14）Kaleidoscope 库升级 V1.14.0 + 主题切换按钮换库件 KxThemeSwitchButton
 
 - **submodule 更新**：`ThirdParty/Kaleidoscope` 指针 `359a43b → d5dc2ac`

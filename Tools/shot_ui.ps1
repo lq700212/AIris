@@ -11,8 +11,8 @@
 #   1) 进程启动即 SetProcessDPIAware()：GetWindowRect / SetCursorPos / UIA 统一物理像素，
 #      否则 125%/150% 缩放下坐标系不一致，点击整体偏移；
 #   2) 启动后 SW_MAXIMIZE：与 README/文档配图的 1920×1040 口径一致；
-#   3) 优先 UIA：按「名称 + RadioButton」查胶囊 BoundingRectangle 取中心——窗口尺寸、
-#      DPI、字体缩放变化时也永远点得准，坐标不会再次过期；
+#   3) 优先 UIA：按「名称 + Button/RadioButton」查胶囊 BoundingRectangle 取中心——
+#      窗口尺寸、DPI、字体缩放变化时也永远点得准，坐标不会再次过期；
 #   4) UIA 不可用时回落硬编码基准（1920×1040 实测），按「导航整体水平居中 + 当前 DPI」
 #      换算——导航居中，居中偏移量不随窗口宽度变化。
 param(
@@ -100,7 +100,11 @@ function GetNavPoint([string]$key) {
     try {
       $root = [System.Windows.Automation.AutomationElement]::FromHandle($h)
       $cName = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $navNames[$key])
-      $cType = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)
+      # 导航按钮 2026-12-16 由 RadioButton 换库 KxNavButton（继承 Button）：
+      # 两种控件类型都接受，脚本对旧版/新版导航布局都能定位。
+      $cRadio = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::RadioButton)
+      $cButton = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+      $cType = New-Object System.Windows.Automation.OrCondition -ArgumentList (, ([System.Windows.Automation.Condition[]]@($cRadio, $cButton)))
       $cond = New-Object System.Windows.Automation.AndCondition -ArgumentList (, ([System.Windows.Automation.Condition[]]@($cName, $cType)))
       $el = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
       if ($null -ne $el) {
