@@ -2,6 +2,68 @@
 
 > 版本史：最新在顶部。commit 前同轮工作只追加 `###` 小节不加版本号。
 
+## V0.1.25（2026-12-30）Kaleidoscope 库升级 V2.11.16 + 深浅主题切换适配最新按钮形变与双向揭示过渡
+
+### Kaleidoscope 库升级（`ThirdParty/Kaleidoscope` 指针 `8fa6e0b → d4b4985`）
+
+- 库 V2.10.7 → V2.11.16（25 个提交）：`KxThemeSwitchButton` 换 `SunMoonGlyph` 单图形
+  太阳↔月亮连续线描形变（三段链式、总 0.64s，V2.11.14 深→浅改光芒外扩缩短 + 太阳圆同步
+  放大成满月，V2.11.15 图标位 14→20px 与同组手机 / 刷新图标按钮视觉等大）、新增
+  `KxThemeRevealTransition` 双向圆形揭示过渡（560ms，切深收缩 / 切浅扩散、收缩方向旧图上方叠
+  按钮实时投影层；V2.11.16 重写为原生分层覆盖窗 + 双快照位图合成，见下）、新增
+  `KxSelectBox`/`KxSelectItem`、`KxRoundedClip.ContentClip`、库侧授权/完整性原生加固等；
+  AIris 侧仅主题切换相关接入，其余控件变更不影响现有页面。
+
+### 深浅主题切换适配（按钮形变 + 整窗揭示动效）
+
+- `ThemeService.SetDark`：真实切换且主窗可见时先走库件
+  `KxThemeRevealTransition.TryPlayForApplication(() => ApplyCore(dark), ResolveRevealAccent, converge: dark)`
+  ——切深色（月亮→太阳）反向收缩、切浅色（太阳→月亮）正向扩散；揭示只负责 560ms 整窗换色，
+  顶栏按钮随后继续把剩余光芒/月相形变做完；柔光带主色取新主题 `ThemePrimary`（C 方案品牌橙
+  `#F97316`，两套主题同值），不再回落库默认紫；换字典 + 落 INI 抽为 `ApplyCore` 作回调。
+  启动恢复（窗口未显示）/最小化时库返回 false，自动回落直接 `ApplyCore`（启动不播动画）；
+  删除未使用的 `ThemeService.Toggle()`。
+- `MainWindow.OnClosed`：调 `KxThemeRevealTransition.CancelCurrent()` 清理进行中的覆盖层。
+- `MainWindow.xaml` / `MainViewModel.cs` 注释同步新口径：`IsDarkTheme` 双向绑定，控件点击
+  瞬间翻转状态（两方向换肤点都在第 0 拍）→ VM setter → `ThemeService.SetDark`，禁止再绑 Command。
+
+### 主题揭示过渡重写：原生分层覆盖窗 + 双快照位图合成（库 V2.11.16）
+
+- **背景**：软件渲染 / 分层透明主窗下主题切换揭示卡顿（旧径向渐变实现 175~220ms/帧 ≈5fps；
+  即使换 WPF 位图覆盖层，每次整窗呈递仍 ~28ms）；库 V2.11.16 按用户要求改彻底——整条揭示
+  渲染链路重写、不保留旧径向渐变路径与兼容开关。
+- **库实现（`ThirdParty/Kaleidoscope`，V2.11.16）**：
+  - `KxThemeRevealTransition` 拆三文件：`KxThemeRevealTransition.cs`（公开 API/双快照捕获/按钮
+    stage 几何）、`.Bitmap.cs`（`RevealSynthesis` 1024 档 LUT 环带并行合成 + 降级会话
+    `WpfRevealSession`）、`.Native.cs`（主路径 `NativeRevealSession`）；
+  - 主路径 = 独立 owned 原生分层覆盖窗（点击穿透/不抢焦点）+ `CreateDIBSection` 内存 +
+    首帧整窗 / 后续 `UpdateLayeredWindowIndirect` 脏区提交；动画期间隐藏主窗内容根 `_host`
+    停掉 WPF 软件呈递，按钮形变仍由 WPF 动画时钟推进 DP 并由覆盖窗逐帧镜像同步；
+  - 收尾：`t ≥ 1` 整窗换新主题终态并恢复 `_host`，驻留 300ms（≥2 帧 Rendering）继续同步按钮
+    0.64s 形变尾段后才销毁覆盖窗，修复结尾整窗空白闪帧；
+  - 降级路径 `WpfRevealSession` 仅在原生覆盖窗创建/提交失败时启用；
+  - 库索引工具同步修复：`kx_ui_audit.py` `collect_library_classes` partial 类去重（优先主文件）
+    与声明头基类解析、`kx_ui_index.py` 生成物固定 LF 行尾；库版本 2.11.16，文档/卡片同步。
+  - 与库 V2.11.15 合线：图标镜像尺寸兜底同步为 20px（与 `KxThemeSwitchButton.GlyphSize = 20`
+    一致）；V2.11.15 已用于图标位 20px 改动，故揭示重写条目版本号顺延为 V2.11.16。
+- **宿主侧**：`ThemeService.SetDark` 调用口径不变（`TryPlayForApplication(ApplyCore, ResolveRevealAccent,
+  converge: dark)`）；`MainWindow` 内容根结构 / `OnClosed → CancelCurrent()` 保持兼容，无额外改动
+  （主题按钮图标位 20px 与揭示镜像尺寸由库侧自动生效）。
+- **实测（2560×1400 分层透明主窗，软件渲染，物理点击顶栏主题按钮双向 2 轮）**：
+  - 动画阶段（t ≤ 570ms）帧间隔中位数 6.9~8.5ms、平均 7.7~9.5ms、p90 13.2~17.2ms；
+    每帧合成 + 提交 avgWork 1.4~1.7ms、avgPres 0.9~1.2ms（对比旧实现 175~220ms/帧）；
+  - 整场（含 300ms 收尾驻留）870~911ms、帧数 57~73；抓帧双向揭示圆边/柔光正常，过程帧与
+    收尾帧均为正常新主题画面（无空白帧），按钮太阳/月亮镜像形变连续。
+
+### 验证
+
+- MSBuild 0 error；启动主窗正常、日志无异常（远程软件渲染环境软件渲染）。
+- 物理点击顶栏主题按钮双向实机抓帧目检：深→浅正向扩散（暖橙柔光边界从按钮向外推开旧深色图）
+  → 浅色稳定、按钮静态月牙；浅→深反向收缩（四周先露新深色、旧浅色向按钮圆心收拢、收缩方向
+  按钮在旧浅色底片上完成月牙→太阳镜像形变）→ 深色稳定、按钮静态太阳；无覆盖层残留，
+  `MainSetting.ini [Theme] IsDark` 往返落盘一致；重写后实测性能与收尾空白帧修复见上一节。
+- `Kaleidoscope.UI` 索引 `--build`/`--check` 通过（类 67｜别名覆盖 67/67）。
+
 ## V0.1.24（2026-12-16）AutoDL 云 GPU POC 部署指南 + 顶栏导航液态玻璃滑动动效 + 主窗圆角分层抗锯齿
 
 - **新增 `docs/AutoDL部署指南.md`**：把 §2.9.7「云 GPU 做 POC」落成可照抄操作版——

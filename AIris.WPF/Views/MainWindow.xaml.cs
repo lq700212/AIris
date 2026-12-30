@@ -1,3 +1,4 @@
+using System;
 using System.Windows;
 using AIris.WPF.ViewModels;
 
@@ -64,5 +65,16 @@ namespace AIris.WPF.Views
         }
 
         private void Close_Click(object sender, RoutedEventArgs e) { Close(); }
+
+        /// <summary>
+        /// 关窗清理：若此刻正好在播主题揭示过渡（旧主题快照覆盖层 + 柔光带挂在内容根 Panel 上），
+        /// 立即撤掉覆盖层——库纪律「窗口关闭 / 离屏截图前调 KxThemeRevealTransition.CancelCurrent()」，
+        /// 避免覆盖层随窗口销毁残留到 shader 回调里。
+        /// </summary>
+        protected override void OnClosed(EventArgs e)
+        {
+            Kaleidoscope.UI.Views.KxThemeRevealTransition.CancelCurrent();
+            base.OnClosed(e);
+        }
     }
 }

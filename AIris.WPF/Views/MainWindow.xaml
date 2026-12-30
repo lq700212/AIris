@@ -42,8 +42,12 @@
   · 三窗钮用自绘 AiTopGhostButton（hover 白 16% 半高药丸垫），关闭钮
     AiTopCloseButton（hover 红底半高药丸垫）——不再用库 KxTitleCloseButton 的
     整块方形红底（无边框圆角窗右上角方角 hover 垫与窗体 16 圆角打架）；
-  · 主题钮 = 库 KxThemeSwitchButton（V2.6.1 沉淀：26px 圆形图标钮 + 月亮↔太阳
-    月相动画，IsDarkTheme 双向绑定、控件自己翻转状态，禁止再绑 Command）；
+  · 主题钮 = 库 KxThemeSwitchButton（V2.6.1 沉淀；V2.11.14 起 26px 圆形图标钮 +
+    单图形 SunMoonGlyph 太阳↔月亮连续线描形变 0.64s：深→浅光芒外扩缩短 + 太阳圆
+    放大成满月并行 0.46s → 满月切缺口变月牙 0.18s，浅→深严格时间倒放；
+    IsDarkTheme 双向绑定、点击瞬间控件自己翻转状态并触发宿主 ThemeService.SetDark，
+    禁止再绑 Command）；整窗换色的双向圆形揭示过渡由 ThemeService 调
+    库件 KxThemeRevealTransition（切深色收缩 / 切浅色扩散，560ms，圆心自动取本按钮）；
   · 【窗体圆角（2026-11-22 用户反馈：窗口化要圆角、全屏不要）】分层真圆角三件套
     由基类 ChromeBorderlessWindow 提供（AllowsTransparency+透明窗底+根 Border 圆角
     +Clip 裁溢出），本窗只负责：CornerRadius=16（C 方案 radius 16 口径，与弹窗卡片
@@ -366,10 +370,15 @@
                             Style="{StaticResource AiTopMockButton}"
                             ToolTip="Mock 数据模式：相机与引擎都切到内置演示数据（无设备/无模型时看效果）"
                             shell:WindowChrome.IsHitTestVisibleInChrome="True"/>
-                    <!-- 主题切换：库 KxThemeSwitchButton（V2.6.1 沉淀）——26px 圆形图标钮
-                         + 月亮↔太阳月相动画（浅→深：月牙注墨变圆绽放成太阳；反向收光变缺抽墨）。
-                         IsDarkTheme 双向绑定，控件在动画拍子自己翻转状态（纪律①：不许绑 Command，
-                         会互相覆盖）；顶栏是固定橙粉渐变彩底，图标白字、hover 主色柔光用白系垫。 -->
+                    <!-- 主题切换：库 KxThemeSwitchButton（V2.6.1 沉淀；V2.11.14 太阳↔月亮
+                         单图形连续线描形变，总 0.64s：深→浅光芒外扩缩短 + 太阳圆放大成满月并行
+                         0.46s → 满月变月牙 0.18s；浅→深严格时间倒放）。IsDarkTheme 双向绑定，
+                         控件点击瞬间自己翻转状态（纪律①：不许绑 Command，会互相覆盖）→
+                         VM.IsDarkTheme setter → ThemeService.SetDark：主窗可见时先播
+                         KxThemeRevealTransition 双向揭示（切深收缩 converge:true / 切浅扩散
+                         converge:false，光晕主色取新主题 ThemePrimary，圆心自动找本按钮），
+                         揭示 560ms 结束后按钮继续做完剩余光芒/月相形变。顶栏是固定橙粉渐变彩底，
+                         图标白字、hover 米白、柔光/描边/涟漪用白系半透明垫。 -->
                     <views:KxThemeSwitchButton IsDarkTheme="{Binding IsDarkTheme, Mode=TwoWay}"
                             Style="{StaticResource AiTopThemeButton}"
                             Margin="2,0,0,0" ToolTip="切换深浅主题"

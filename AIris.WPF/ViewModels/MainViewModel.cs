@@ -67,8 +67,8 @@ namespace AIris.WPF.ViewModels
 
         /// <summary>
         /// 顶栏明暗主题开关（KxThemeSwitchButton 双向绑定）。
-        /// 【为什么不是 Command】库 KxThemeSwitchButton 在月相动画的对应拍子自己翻转
-        /// IsDarkTheme（浅→深第三段开头、深→浅第一段开头），宿主若再绑 Command 各切一次
+        /// 【为什么不是 Command】库 KxThemeSwitchButton（V2.11.11 起）在点击瞬间自己翻转
+        /// IsDarkTheme（两个方向的换肤点都在第 0 拍），宿主若再绑 Command 各切一次
         /// 会互相覆盖（表现为"闪一下又变回去"）——见控件头注释纪律①。
         /// </summary>
         public bool IsDarkTheme
@@ -78,8 +78,9 @@ namespace AIris.WPF.ViewModels
             {
                 if (SetProperty(ref _isDarkTheme, value))
                 {
-                    // SetDark 整字典替换 ThemeLight↔ThemeDark 并落 INI；控件在动画中途
-                    // 翻转本属性，背景（主题字典）在点击瞬间先变，图标动画在新主题色上继续
+                    // SetDark 整字典替换 ThemeLight↔ThemeDark 并落 INI；主窗可见时内部先播
+                    // KxThemeRevealTransition 双向揭示过渡（切深=收缩、切浅=扩散，560ms），
+                    // 换肤回调与揭示启动同一同步链；顶栏按钮随后完成 0.64s 太阳/月亮连续形变
                     Services.ThemeService.SetDark(value);
                 }
             }
