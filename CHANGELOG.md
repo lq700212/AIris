@@ -2,6 +2,29 @@
 
 > 版本史：最新在顶部。commit 前同轮工作只追加 `###` 小节不加版本号。
 
+## V0.1.26（2026-12-30）Kaleidoscope 库升级 V2.11.17：主题按钮图标位恢复默认 14px（回到之前大小）
+
+### Kaleidoscope 库升级（`ThirdParty/Kaleidoscope` 指针 `d4b4985 → eadc33a`）
+
+- 库 V2.11.16 → V2.11.17：纠正 V2.11.15 把 `KxThemeSwitchButton` 图标位默认 14 → 20 的
+  默认值方向——20px 是司南单个项目顶栏等大诉求，不应成为所有宿主默认；V2.11.17 把该按钮
+  继承的 `IconSize` 默认值覆盖回 14px（`KxIconButton` 其它图标按钮仍默认 20px），宿主需要
+  20px 时在实例上显式设 `IconSize="20"`；`SunMoonGlyph` 宽高改为绑定按钮 `IconSize`；
+  `KxThemeRevealTransition` 按钮镜像尺寸兜底改读 `button.IconSize`（无效回落 14），正常路径
+  仍读真实图标 ActualWidth/Height。库索引/文档/卡片同步，库版本 2.11.17。
+- **AIris 侧主题按钮用库默认 14px（不设 `IconSize`）**：恢复 V0.1.24 及之前的大小。
+  V0.1.25 升级 V2.11.16 时带入了 V2.11.15 的 20px 默认，顶栏主题钮比之前大一圈；本次随
+  子模块升到 V2.11.17，AIris 不设 `IconSize`，图标位回到 14px（20px 仅司南顶栏显式配置）。
+  `MainWindow.xaml` 顶栏主题钮注释同步口径；`00_ExeBuild` 重建后 `Kaleidoscope.UI.dll` 为 2.11.17。
+
+### 验证
+
+- MSBuild 0 error（仅既有 warning）；`00_ExeBuild\Kaleidoscope.UI.dll` 文件版本 `2.11.16.0 → 2.11.17.0`
+  （产品版本 `2.11.17+eadc33a`），修复“运行目录仍是旧库默认 20px”的问题。
+- `Tools/shot_ui.ps1 -pages monitor`：2560×1400 截图成功；顶栏主题钮深色太阳图标高亮像素 10×10、
+  中心 (2412.5, 25.5) 在 52px 顶栏内居中，图标框回到 14px（V0.1.24 及之前大小），三窗钮与
+  「Mock 数据」比例正常。
+
 ## V0.1.25（2026-12-30）Kaleidoscope 库升级 V2.11.16 + 深浅主题切换适配最新按钮形变与双向揭示过渡
 
 ### Kaleidoscope 库升级（`ThirdParty/Kaleidoscope` 指针 `8fa6e0b → d4b4985`）
