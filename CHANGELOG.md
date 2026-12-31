@@ -2,6 +2,53 @@
 
 > 版本史：最新在顶部。commit 前同轮工作只追加 `###` 小节不加版本号。
 
+## V0.1.27（2026-12-31）Kaleidoscope 库升级 V2.11.19 + 深浅主题切换动效适配最新揭示链路
+
+### Kaleidoscope 库升级（`ThirdParty/Kaleidoscope` 指针 `eadc33a → 46e9f57`）
+
+- 库 V2.11.17 → V2.11.19（2 个提交）：
+  - **V2.11.18**：`KxThemeRevealTransition` 双按钮 stage 按揭示权重混合（旧：旧快照底色 + 旧
+    前景色；新：新快照底色 + 新前景色，均同步真实图标 Phase/Radius/RayProgress），收尾改新
+    主题终态——修浅→深收尾按钮区残留旧浅色圆盘与衔接生硬；`SampleButtonFill` 改单次矩形
+    `CopyPixels`；环带完全在窗口外时 `UpdateRingCore` 早退；收尾驻留 300ms → 120ms 且仅在
+    按钮形变 DP 变化时重绘/局部提交；降级 WPF 路径同口径；换肤后 `UpdateLayout()` 保留
+    （删掉会导致新快照仍为旧主题、整段揭示播旧图）。
+  - **V2.11.19**：新增 `KxThemeRevealTransition.Capture.cs`——旧图优先
+    `PrintWindow(PW_RENDERFULLCONTENT=2)` 直抓窗口合成表面（比 RTB 省 20~30ms；仅在窗口
+    矩形与 host 物理尺寸/屏幕位置一致且根圆角可确定时采用，四角按圆角椭圆 4×4 超采样重建
+    alpha，否则/失败回退 RTB）；新图换肤后表面尚未重呈递仍走 RTB；旧/新快照各复用一块静态
+    像素缓冲（消除每次换肤 2×~7.4MB LOH 分配）；揭示节奏（560ms / 按钮形变 0.64s）、公开
+    API 与降级路径均不变。
+
+### 深浅切换动效适配（宿主侧）
+
+- **公开 API 零变更、接线保持不变**：`ThemeService.SetDark` 仍调
+  `KxThemeRevealTransition.TryPlayForApplication(() => ApplyCore(dark), ResolveRevealAccent, converge: dark)`，
+  `MainWindow.OnClosed` 仍调 `KxThemeRevealTransition.CancelCurrent()`，
+  `MainViewModel.IsDarkTheme` 双向绑定 / `MainWindow.xaml` 主题钮（库默认 14px、不设
+  `IconSize`）不动——V2.11.18/19 的揭示升级全部在库内部完成，宿主换肤入口与按钮形变按新
+  库自动生效。
+- **捕获条件对位**：AIris 主窗分层透明恒开（`UseLayeredWindow => true`，无边框窗口矩形 =
+  `RootShell` 物理尺寸/屏幕位置一致）、根元素是 `Border`（`CornerRadius=16`，最大化由基类
+  归零并同步 `Clip`）——满足库 V2.11.19 旧图 PrintWindow 捕获与四角 alpha 重建条件，实测
+  走 PrintWindow 快路径；不满足时库自动回退 RTB，不会破坏换肤。
+- **注释口径同步**：`ThemeService.cs` 类头换肤动效段更新为最新口径（双 stage 权重混合、
+  收尾新主题终态 120ms 驻留、V2.11.19 PrintWindow 旧图捕获 + 四角 alpha 重建 + 快照缓冲
+  复用）；`MainWindow.xaml` 头注释补「换肤捕获前提」——以后改根结构/圆角/边框形态须回归
+  一次双向换肤动效。
+
+### 验证
+
+- MSBuild 0 error（仅既有 warning）；`00_ExeBuild\Kaleidoscope.UI.dll` FileVersion
+  `2.11.19.0`、ProductVersion `2.11.19+46e9f57`。
+- 实机（1920×1080 @125%、软件渲染/远程环境）UIA 触发顶栏主题按钮双向切换 + 屏幕逐帧抓帧目检
+  （本次远程会话物理鼠标事件不生效，改走 UIA InvokePattern：与真实点击同一 Button Click 通道）：
+  - 浅→深（收缩 converge:true）：旧浅色快照覆盖整窗 → 暖橙柔光圆环从四周向顶栏按钮圆心收拢、
+    圆外先露深色，收尾按钮区为深色终态、无旧浅色圆盘残留；`[Theme] IsDark=ON` 落盘；
+  - 深→浅（扩散 converge:false）：圆内先露新浅色、暖橙柔光边界向外推开旧深色，收尾浅色稳定、
+    太阳↔月亮形变正常；`IsDark=OFF` 落盘；
+  - 双向过程帧均无黑屏/空白帧、四角圆角正常，关闭主窗无覆盖层残留。
+
 ## V0.1.26（2026-12-30）Kaleidoscope 库升级 V2.11.17：主题按钮图标位恢复默认 14px（回到之前大小）
 
 ### Kaleidoscope 库升级（`ThirdParty/Kaleidoscope` 指针 `d4b4985 → eadc33a`）

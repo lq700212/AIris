@@ -49,7 +49,14 @@
     禁止再绑 Command）；图标位用库默认 14px（V2.11.17 恢复 V2.11.14 及之前大小——
     V2.11.15 曾把库默认改 20px，V0.1.25 后顶栏主题钮偏大，AIris 不设 IconSize 即回退；
     20px 仅司南顶栏显式配置）；整窗换色的双向圆形揭示过渡由 ThemeService 调
-    库件 KxThemeRevealTransition（切深色收缩 / 切浅色扩散，560ms，圆心自动取本按钮）；
+    库件 KxThemeRevealTransition（切深色收缩 / 切浅色扩散，560ms，圆心自动取本按钮；
+    库 V2.11.16~19 依次升级为原生分层覆盖窗 + 双快照位图合成、双按钮 stage 按揭示权重
+    混合 + 收尾新主题终态、旧图 PrintWindow 捕获 + 四角 alpha 重建 + 快照缓冲复用）。
+    【换肤捕获前提】库 V2.11.19 旧图 PrintWindow 捕获要求窗口矩形与内容根物理尺寸/屏幕
+    位置一致且根圆角可确定——本窗分层透明恒开（UseLayeredWindow=>true，见 code-behind）
+    + 根 Border RootShell（CornerRadius=16，基类同步 Clip、最大化归零）正好满足；
+    以后改根结构/圆角/边框形态，必须回归一次双向换肤动效（不满足时库会自动回退 RTB，
+    但别悄悄退化到慢路径）；
   · 【窗体圆角（2026-11-22 用户反馈：窗口化要圆角、全屏不要）】分层真圆角三件套
     由基类 ChromeBorderlessWindow 提供（AllowsTransparency+透明窗底+根 Border 圆角
     +Clip 裁溢出），本窗只负责：CornerRadius=16（C 方案 radius 16 口径，与弹窗卡片
